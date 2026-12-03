@@ -1,0 +1,541 @@
+---
+title: "Fondamentaux de R : Statistiques descriptives, probabilités et inférence"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+    toc_float: true
+    theme: flatly
+    highlight: tango
+  pdf_document:
+    toc: true
+    toc_depth: 2
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+library(MASS)
+```
+
+Ce notebook **R Markdown** rassemble les bases essentielles de la programmation statistique en **R** : manipulation de vecteurs et de data frames, calcul de lois de probabilités, visualisations graphiques, tests d'hypothèses paramétriques et calcul matriciel.
+
+---
+
+## Partie 1 : Calculatrice et variables
+
+*Astuce RStudio : le raccourci `Ctrl + Alt + I` (ou `Cmd + Option + I` sur macOS) insère un nouveau bloc de code R dans un document R Markdown.*
+
+```{r partie1-variables}
+# Calcul simple : carré du nombre d'or
+((1 + sqrt(5)) / 2)^2
+
+# Stockage du résultat dans une variable
+a <- ((1 + sqrt(5)) / 2)^2
+
+# Réutilisation de la variable
+nombre_dor <- sqrt(a)
+nombre_dor
+
+# Suppression d'un objet spécifique puis nettoyage de l'environnement
+rm(a)
+rm(list = objects())
+```
+
+**À retenir :**
+
+- L'opérateur `<-` affecte une valeur à un objet stocké en mémoire.
+- `rm(x)` supprime un objet précis ; `rm(list = objects())` vide entièrement l'environnement de travail.
+- Le symbole `#` introduit un commentaire non exécuté par R.
+
+---
+
+## Partie 2 : Bonnes pratiques de script et répertoire de travail
+
+- **Créer et enregistrer un script :** *File > New File > R Script*, puis *File > Save As*.
+- **Exécuter le code :** ligne par ligne avec `Ctrl + Enter`, ou en entier via `source("nom_du_script.R")`.
+- **Gérer le répertoire de travail :**
+  - `getwd()` affiche le répertoire courant.
+  - `setwd("chemin/vers/votre/dossier")` modifie le répertoire courant (en pratique, privilégier les **projets RStudio `.Rproj`** et les chemins relatifs pour garantir la portabilité du code).
+
+---
+
+## Partie 3 : Vecteurs et loi binomiale manuelle
+
+### 3.1 Création de vecteurs
+
+```{r partie3-creation}
+# Définition de vecteurs avec les fonctions adaptées
+V1  <- c(-1, 3.2, -2, 8)
+V1b <- c(2.4, -0.8, 5.1, -3.6)
+V2  <- seq(-3, 5, by = 1)
+V3  <- seq(0.2, 0.8, by = 0.2)
+V4  <- rep(10, 10)
+V5  <- c("Oui", "Non")
+```
+
+### 3.2 Tri d'un vecteur
+
+```{r partie3-tri}
+V1_crois <- sort(V1)
+V1_crois
+```
+
+### 3.3 Opérations vectorisées
+
+```{r partie3-op-vectorisees}
+V6 <- 3 * V2 - 2
+cat("V6 = 3 * V2 - 2 :\n", V6, "\n")
+```
+
+Chaque élément du vecteur `V2` est multiplié par 3 puis diminué de 2 grâce à la vectorisation native de R.
+
+### 3.4 Recyclage de vecteurs de tailles différentes
+
+```{r partie3-recyclage, warning=TRUE}
+V3 + V2
+```
+
+R effectue l'opération en **recyclant** les valeurs du vecteur le plus court (`V3`, longueur 4) pour couvrir la longueur du plus long (`V2`, longueur 9), tout en émettant un avertissement (`longer object length is not a multiple of shorter object length`).
+
+### 3.5 Fonctions mathématiques et contrôle de types
+
+```{r partie3-types}
+log(V3)
+
+# L'instruction suivante provoquerait une erreur car V5 est de type caractère :
+# V5 + 1  -> Error in V5 + 1 : non-numeric argument to binary operator
+```
+
+### 3.6 Indexation et extraction
+
+```{r partie3-extraction}
+# Extraire le 2e élément de V5
+V5[2]
+
+# Longueur de V6 et extraction des 4 dernières valeurs
+length(V6)
+V7 <- tail(V6, 4)
+V6
+V7
+```
+
+### 3.7 Agrégations et comptage conditionnel
+
+```{r partie3-agregation}
+sum(V6)       # Somme des éléments de V6
+sum(V6 > 0)   # Nombre d'éléments strictement positifs
+```
+
+### 3.8 Calcul manuel d'une loi binomiale $\mathcal{B}(12, 0.3)$
+
+```{r partie3-binomiale}
+k  <- 0:12
+pk <- choose(12, k) * 0.3^k * (1 - 0.3)^(12 - k)
+
+moy_emp <- sum(k * pk)
+var_emp <- sum((k - moy_emp)^2 * pk)
+P_cumu  <- cumsum(pk)
+
+data.frame(k = k, pk = round(pk, 6), P_cumu = round(P_cumu, 6))
+cat("Somme des probabilités :", sum(pk),
+    "| Espérance :", moy_emp,
+    "| Variance :", var_emp, "\n")
+```
+
+La somme des probabilités vaut bien 1, et les moments calculés correspondent exactement aux valeurs théoriques $E(X) = np = 3.6$ et $V(X) = np(1 - p) = 2.52$.
+
+---
+
+## Partie 4 : Structures de données (`data.frame`)
+
+### 4.1 Manipulation d'un `data.frame`
+
+```{r partie4-df}
+df_binom <- data.frame(k = k, proba = pk)
+
+head(df_binom)
+df_binom$proba           # Accès via $
+df_binom["proba"]        # Accès par nom de colonne (conserve la structure data.frame)
+df_binom[1:4, 2]         # Lignes 1 à 4, 2e colonne
+df_binom$proba[1:4]      # Sous-vecteur par indices
+max(df_binom$proba)      # Probabilité maximale
+summary(df_binom)        # Résumé statistique
+```
+
+### 4.2 Exploration du jeu de données `cabbages` (`MASS`)
+
+```{r partie4-cabbages}
+# En session interactive : ?cabbages
+summary(cabbages)
+
+# Variance échantillonnale (dénominateur n - 1) du poids des choux
+var(cabbages$HeadWt)
+
+# Filtrage : lignes avec Cult == "c39" OU Date == "d20"
+head(subset(cabbages, Cult == "c39" | Date == "d20"))
+```
+
+```{r partie4-cabbages-stats}
+# Nombre de choux : Date = d16, Cult = c52 et poids supérieur à la moyenne globale
+mean_wt <- mean(cabbages$HeadWt)
+nrow(subset(cabbages, Date == "d16" & Cult == "c52" & HeadWt > mean_wt))
+
+# Poids moyen par date de récolte
+tapply(cabbages$HeadWt, cabbages$Date, mean)
+
+# Effectifs et tableau de contingence (plan équilibré : 10 observations par croisement)
+table(cabbages$Date)
+table(cabbages$Cult)
+table(cabbages$Date, cabbages$Cult)
+```
+
+---
+
+## Partie 5 : Fonctions de probabilités natives en R
+
+R suit une convention uniforme pour toutes les lois usuelles :
+
+- **`d*`** : densité ou masse de probabilité ($P(X = k)$) — ex. `dbinom()`, `dnorm()`, `dpois()`
+- **`p*`** : fonction de répartition cumulée ($P(X \le k)$) — ex. `pbinom()`, `pnorm()`, `ppois()`
+- **`q*`** : fonction quantile — ex. `qnorm()`, `qchisq()`
+- **`r*`** : génération de tirages aléatoires — ex. `rnorm()`, `rbinom()`
+
+### 5.1 Loi de Poisson $\mathcal{P}(3)$
+
+```{r partie5-poisson}
+dpois(1, lambda = 3)      # P(X = 1)
+1 - ppois(2, lambda = 3)  # P(X >= 3) = 1 - P(X <= 2)
+```
+
+### 5.2 Quantile d'une loi du Khi-deux ($\chi^2_5$)
+
+```{r partie5-chi2}
+ddl_chi2 <- 5
+q_95 <- qchisq(0.95, df = ddl_chi2)
+q_95
+```
+
+`qchisq(0.95, df = 5)` renvoie le seuil critique à 95 % utilisé dans les tests du $\chi^2$ à 5 degrés de liberté.
+
+### 5.3 Loi binomiale $\mathcal{B}(12, 0.3)$ avec les fonctions natives
+
+```{r partie5-binom}
+n <- 12
+p <- 0.3
+k <- 0:n
+
+pk_builtin     <- dbinom(k, size = n, prob = p)
+Pk_cum_builtin <- pbinom(k, size = n, prob = p)
+
+cat("Probabilités P(X = k) :\n", round(pk_builtin, 6), "\n\n")
+cat("Somme des probabilités =", sum(pk_builtin), "\n")
+cat("Espérance théorique E[X] = n*p =", n * p, "\n")
+cat("Variance théorique Var[X] = n*p*(1-p) =", n * p * (1 - p), "\n\n")
+cat("Probabilités cumulées P(X <= k) :\n", round(Pk_cum_builtin, 6), "\n")
+```
+
+### 5.4 Probabilité sur la moyenne d'un échantillon gaussien
+
+Pour 25 pièces issues d'une loi $\mathcal{N}(10, \sigma^2 = 0.01)$, la moyenne empirique suit $\mathcal{N}(10, 0.01 / 25)$.
+
+```{r partie5-normale}
+proba_intervalle <- pnorm(10.125, mean = 10, sd = sqrt(0.01 / 25)) -
+                    pnorm(9.97,   mean = 10, sd = sqrt(0.01 / 25))
+
+cat("P(9.97 <= X_bar <= 10.125) =", round(proba_intervalle, 6), "\n")
+```
+
+La probabilité que le diamètre moyen soit compris entre `9.97` et `10.125` est d'environ **93,32 %**.
+
+---
+
+## Partie 6 : Visualisations graphiques
+
+### 6.1 Graphiques multiples (`par`, `barplot`, `plot`)
+
+```{r partie6-multi, fig.width=9, fig.height=4.5}
+old_par <- par(mfrow = c(1, 2), oma = c(0, 0, 3, 0))
+
+barplot(table(cabbages$Date),
+        main = "Effectifs par date de récolte",
+        col  = c("#4C72B0", "#55A868", "#C44E52"),
+        ylab = "Effectif")
+
+plot(cabbages$VitC, cabbages$HeadWt,
+     col  = as.numeric(cabbages$Cult),
+     pch  = as.numeric(cabbages$Cult) + 15,
+     xlab = "Teneur en vitamine C (VitC)",
+     ylab = "Poids du chou (HeadWt)",
+     main = "Poids en fonction de VitC et du cultivar")
+
+legend("topright",
+       legend = levels(cabbages$Cult),
+       col    = seq_along(levels(cabbages$Cult)),
+       pch    = seq_along(levels(cabbages$Cult)) + 15)
+
+title(main = "Exploration graphique du jeu cabbages", outer = TRUE)
+par(old_par)
+```
+
+### 6.2 Histogramme et densité normale ajustée
+
+```{r partie6-hist}
+moy_hw   <- mean(cabbages$HeadWt)
+ecart_hw <- sd(cabbages$HeadWt)
+var_hw   <- var(cabbages$HeadWt)
+
+h <- hist(cabbages$HeadWt,
+          main   = paste0("Distribution du poids des choux (Moyenne = ", round(moy_hw, 2),
+                          ", Variance = ", round(var_hw, 2), ")"),
+          xlab   = "Poids du chou (kg)",
+          ylab   = "Effectif",
+          col    = "lightblue",
+          border = "black",
+          freq   = TRUE)
+
+curve(dnorm(x, mean = moy_hw, sd = ecart_hw) *
+        length(cabbages$HeadWt) *
+        diff(h$breaks)[1],
+      add = TRUE,
+      col = "red",
+      lwd = 2)
+```
+
+### 6.3 Boîtes à moustaches (`cabbages` et `chem`)
+
+```{r partie6-boxplots, fig.width=9, fig.height=4.5}
+old_par <- par(mfrow = c(1, 2))
+
+boxplot(cabbages$HeadWt,
+        main   = "Poids des choux (cabbages$HeadWt)",
+        ylab   = "Poids (kg)",
+        col    = "lightpink",
+        border = "black")
+points(1, mean(cabbages$HeadWt), col = "red", pch = 19)
+
+data(chem)
+boxplot(chem,
+        main   = "Teneur en cuivre — jeu 'chem' (n = 24)",
+        ylab   = "Cuivre (µg/g)",
+        col    = "lightblue",
+        border = "black")
+points(1, mean(chem), col = "blue", pch = 19)
+
+par(old_par)
+```
+
+Le jeu `chem` (`MASS`) contient 24 mesures de teneur en cuivre dans la farine complète. Le boxplot met clairement en évidence une valeur aberrante très élevée (`28.95`), qui tire la moyenne (point bleu) au-dessus de la médiane.
+
+### 6.4 Export d'un graphique en PDF (exemple)
+
+```{r partie6-pdf-exemple, eval=FALSE}
+pdf("outputs/mon_graphique.pdf", width = 7, height = 5)
+boxplot(cabbages$HeadWt, main = "Poids des choux", col = "lightblue")
+dev.off()
+```
+
+---
+
+## Partie 7 : Import et export de fichiers
+
+### 7.1 Fichier texte délimité (`write.table` / `read.table`)
+
+```{r partie7-txt}
+dir.create("outputs", showWarnings = FALSE)
+txt_path <- file.path("outputs", "coeff_binom.txt")
+
+# Écriture d'une ligne de commentaire en en-tête suivie du tableau
+writeLines("# Distribution binomiale B(12, 0.3)", txt_path)
+suppressWarnings(write.table(df_binom, txt_path, row.names = FALSE, sep = ";", quote = FALSE, append = TRUE))
+
+# Relecture en sautant la ligne de commentaire
+df_relecture <- read.table(txt_path, sep = ";", header = TRUE, skip = 1)
+head(df_relecture)
+```
+
+### 7.2 Sauvegarde binaire d'objets R (`.RData`)
+
+```{r partie7-rdata}
+rdata_path <- file.path("outputs", "coeff_binom.RData")
+
+save(df_binom, file = rdata_path)
+rm(df_binom)
+load(rdata_path)
+head(df_binom)
+```
+
+*Bonne pratique : désactiver la sauvegarde automatique du workspace dans RStudio (`Tools > Global Options > General > Save workspace to .RData on exit > Never`) afin de garantir la reproductibilité des analyses.*
+
+---
+
+## Partie 8 : Analyse statistique et tests d'hypothèses (`crabs`)
+
+### 8.1 Statistiques descriptives sur `CL` (longueur de carapace) et `BD` (profondeur du corps)
+
+```{r partie8-crabs-desc}
+data("crabs")
+str(crabs)
+summary(crabs[, c("CL", "BD")])
+
+mean_CL <- mean(crabs$CL); median_CL <- median(crabs$CL)
+sd_CL   <- sd(crabs$CL);   var_CL    <- var(crabs$CL);   n_CL <- length(crabs$CL)
+
+mean_BD <- mean(crabs$BD); median_BD <- median(crabs$BD)
+sd_BD   <- sd(crabs$BD);   var_BD    <- var(crabs$BD);   n_BD <- length(crabs$BD)
+
+cat("CL : moyenne =", round(mean_CL, 3), "| médiane =", median_CL,
+    "| sd =", round(sd_CL, 3), "| var =", round(var_CL, 3), "| n =", n_CL, "\n")
+cat("BD : moyenne =", round(mean_BD, 3), "| médiane =", median_BD,
+    "| sd =", round(sd_BD, 3), "| var =", round(var_BD, 3), "| n =", n_BD, "\n")
+```
+
+```{r partie8-crabs-box, fig.width=9, fig.height=4.5}
+old_par <- par(mfrow = c(1, 2))
+
+boxplot(crabs$CL, main = "Longueur de carapace (CL)", ylab = "CL (mm)", col = "lightblue")
+points(1, mean_CL, col = "blue", pch = 19)
+
+boxplot(crabs$BD, main = "Profondeur du corps (BD)", ylab = "BD (mm)", col = "lightgreen")
+points(1, mean_BD, col = "blue", pch = 19)
+
+par(old_par)
+```
+
+### 8.2 Vérification de la normalité (histogramme et test de Shapiro-Wilk)
+
+```{r partie8-normalite}
+hist_CL <- hist(crabs$CL,
+                main   = "Distribution de CL avec densité normale ajustée",
+                xlab   = "CL (mm)",
+                ylab   = "Effectif",
+                col    = "lightgray",
+                border = "white",
+                freq   = TRUE)
+
+curve(dnorm(x, mean = mean_CL, sd = sd_CL) *
+        length(crabs$CL) *
+        diff(hist_CL$breaks)[1],
+      add = TRUE,
+      col = "red",
+      lwd = 2)
+
+shapiro.test(crabs$CL)
+shapiro.test(crabs$BD)
+```
+
+Les p-values des tests de Shapiro-Wilk étant toutes deux supérieures à `0.05`, on ne rejette pas l'hypothèse de normalité pour `CL` ni pour `BD`. L'utilisation d'intervalles de confiance et de tests de Student est donc justifiée.
+
+### 8.3 Intervalles de confiance à 90 % et 95 % (manuel vs `t.test`)
+
+```{r partie8-ic}
+alpha90 <- 0.10
+alpha95 <- 0.05
+ddl_CL  <- n_CL - 1
+
+t90 <- qt(1 - alpha90 / 2, df = ddl_CL)
+t95 <- qt(1 - alpha95 / 2, df = ddl_CL)
+
+IC90_CL <- c(mean_CL - t90 * sd_CL / sqrt(n_CL),
+             mean_CL + t90 * sd_CL / sqrt(n_CL))
+
+IC95_CL <- c(mean_CL - t95 * sd_CL / sqrt(n_CL),
+             mean_CL + t95 * sd_CL / sqrt(n_CL))
+
+cat("IC 90% manuel pour CL :", round(IC90_CL, 4), "\n")
+cat("IC 95% manuel pour CL :", round(IC95_CL, 4), "\n")
+
+# Vérification avec t.test()
+t.test(crabs$CL, conf.level = 0.90)$conf.int
+t.test(crabs$CL, conf.level = 0.95)$conf.int
+```
+
+Les bornes calculées manuellement coïncident exactement avec celles renvoyées par `t.test()`.
+
+### 8.4 Test unilatéral sur la moyenne de `CL`
+
+On teste $H_0 : \mu \ge 31\text{ mm}$ contre $H_1 : \mu < 31\text{ mm}$ au seuil $\alpha = 5\%$.
+
+```{r partie8-ttest-cl}
+t.test(crabs$CL, mu = 31, alternative = "less")
+```
+
+Avec une `p-value = 0.9854` largement supérieure à `0.05` (et une moyenne observée de `32.11 mm`), on ne rejette pas $H_0$ : les données n'appuient pas l'hypothèse d'une carapace moyenne inférieure à 31 mm.
+
+### 8.5 Test bilatéral sur la moyenne de `BD`
+
+On teste $H_0 : \mu = 14\text{ mm}$ contre $H_1 : \mu \ne 14\text{ mm}$ au seuil $\alpha = 5\%$.
+
+```{r partie8-ttest-bd}
+t.test(crabs$BD, mu = 14)
+```
+
+Avec une `p-value = 0.8999` supérieure à `0.05`, on ne rejette pas $H_0$ : au seuil de 5 %, la profondeur moyenne observée n'est pas significativement différente de 14 mm.
+
+---
+
+## Partie 9 : Programmation de fonctions (croissance logistique)
+
+```{r partie9-fonctions}
+# Fonction logistique avec paramètres par défaut
+f <- function(x, k = 2, n0 = 1, r = 1) {
+  k / (1 + (k / n0 - 1) * exp(-r * x))
+}
+
+# Évaluation sur un vecteur
+x_vals <- 0:10
+f(x_vals)
+
+# Passage d'arguments nommés (l'ordre devient indifférent)
+f(x = 0:10, r = 2, k = 3, n0 = 1)
+
+# Variante renvoyant une liste nommée
+f2 <- function(x, k = 2, n0 = 1, r = 1) {
+  val   <- k / (1 + (k / n0 - 1) * exp(-r * x))
+  label <- ifelse(val > 1, "grand", "petit")
+  list(valeur = val, taille = label)
+}
+f2(3)
+```
+
+```{r partie9-plot}
+x_grid <- -10:10
+y_grid <- f(x_grid)
+
+plot(x_grid, y_grid,
+     main = "Courbe logistique (sigmoïde) f(x)",
+     xlab = "x",
+     ylab = "f(x)",
+     pch  = 19)
+lines(x_grid, y_grid, col = "blue", lwd = 2)
+```
+
+---
+
+## Partie 10 : Calcul matriciel
+
+```{r partie10-matrices}
+# Construction de matrices par colonnes (cbind)
+A <- cbind(c(5, 1), c(-2, 7), c(0, 4))  # 2 x 3
+B <- cbind(c(3, 0, -1), c(2, 5, 4))     # 3 x 2
+
+A
+B
+
+# Extractions
+C <- A[, 2]    # 2e colonne de A
+D <- B[3, 2]   # Élément ligne 3, colonne 2 de B
+C
+D
+
+# Produit matriciel M = A %*% B (matrice 2 x 2)
+M <- A %*% B
+M
+
+# Coefficients diagonaux et matrice inverse
+diag(M)
+solve(M)
+
+# Statistiques par colonne (MARGIN = 2) et par ligne (MARGIN = 1)
+apply(A, 2, mean)
+apply(B, 1, sum)
+```

@@ -1,0 +1,21 @@
+# R & RStudio
+.Rhistory
+.RData
+.Rproj.user/
+*.RData
+*.rds
+*.Rproj
+
+# Outputs générés par knitr / R Markdown
+outputs/
+*_files/
+*_cache/
+*.html
+*.pdf
+*.tex
+*.log
+*.docx
+
+# OS
+.DS_Store
+Thumbs.db
