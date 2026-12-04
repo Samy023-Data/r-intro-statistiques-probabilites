@@ -1,5 +1,14 @@
 # Fondamentaux de R : Statistiques descriptives, probabilités et inférence
 
+<!-- PORTFOLIO-HIGHLIGHTS:START -->
+![R](https://img.shields.io/badge/R-R%20Markdown-276DC3?logo=r&logoColor=white) ![Stats](https://img.shields.io/badge/Probabilit%C3%A9s-Binomiale%20%7C%20Poisson%20%7C%20Chi2%20%7C%20Normale-2563EB)
+
+## Aperçu visuel (Lois de probabilités implémentées dans le notebook)
+
+![Lois de probabilités clés implémentées en R](images/distributions_probabilites.png)
+<!-- PORTFOLIO-HIGHLIGHTS:END -->
+
+
 Document **R Markdown** reproductible couvrant les bases essentielles de la programmation statistique en **R**, des structures de données jusqu'aux tests d'hypothèses et au calcul matriciel.
 
 ## Contenu du notebook
