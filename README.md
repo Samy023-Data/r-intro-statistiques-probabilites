@@ -6,6 +6,8 @@
 ## Aperçu visuel (Lois de probabilités implémentées dans le notebook)
 
 ![Lois de probabilités clés implémentées en R](images/distributions_probabilites.png)
+
+> **Ce que ce graphique prouve :** Synthèse visuelle des quatre lois fondamentales codées dans le R Markdown (discrètes : Binomiale & Poisson ; continues : $\chi^2$ & Normale ajustée sur histogramme). **Conclusion :** Ces distributions constituent la boîte à outils de base utilisée dans les projets d'inférence (intervalles de confiance, tests du $\chi^2$ et validation de résidus).
 <!-- PORTFOLIO-HIGHLIGHTS:END -->
 
 
